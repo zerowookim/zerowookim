@@ -2025,7 +2025,7 @@ function handleAnswer(btn, chosen, q) {
 
   if (isCorrect) {
     session.correct += 1;
-    btn.classList.add("correct");
+    if (btn) btn.classList.add("correct");
     const prevCaught = getCaughtCount();
     const newStars = getNum("stars", 0) + 1;
     localStorage.setItem("stars", String(newStars));
@@ -2067,7 +2067,7 @@ function handleAnswer(btn, chosen, q) {
     fb.className = "feedback ok";
     fbDesc.textContent = q.note;
   } else {
-    btn.classList.add("wrong");
+    if (btn) btn.classList.add("wrong");
     if (!q.id.startsWith("math_gen_") && !q.id.startsWith("gen_")) localStorage.setItem(`wrong_${q.id}`, "1");
     localStorage.setItem(`fstreak_${q.subj}`, "0");
     const wstr = getNum(`wstreak_${q.subj}`, 0) + 1;
