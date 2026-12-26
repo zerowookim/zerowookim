@@ -405,6 +405,42 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
 .hidden { display: none !important; }
 .section-title { font-family: "Jua", sans-serif; font-size: 22px; margin: 0 0 10px; }
 .section-desc { font-size: 13.5px; color: var(--ink-soft); margin: -4px 0 12px; line-height: 1.4; }
+/* Tracing canvas (write questions) */
+.write-pad-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.write-canvas-box {
+  position: relative; width: 100%; max-width: 460px; height: 220px;
+  border-radius: 20px; border: 3px solid var(--line); background: #fffdf7;
+  overflow: hidden; box-shadow: inset 0 2px 6px rgba(24,34,61,.05);
+}
+@media (prefers-color-scheme: dark) {
+  .write-canvas-box { background: #1d263b; }
+}
+.write-canvas {
+  display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair;
+}
+.write-actions {
+  display: flex; gap: 10px; width: 100%; max-width: 460px;
+}
+.write-clear-btn {
+  min-height: 48px; padding: 0 18px; border-radius: 16px;
+  background: var(--screen); border: 2px solid var(--line);
+  font-family: "Jua", sans-serif; font-size: 16px; color: var(--ink-soft);
+  box-shadow: 0 3px 0 var(--line);
+}
+.write-done-btn {
+  flex: 1; min-height: 48px; padding: 0 18px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--ok) 0%, #28b86d 100%);
+  color: #fff; font-family: "Jua", sans-serif; font-size: 18px;
+  box-shadow: 0 4px 0 #157542;
+}
+.write-done-btn:disabled {
+  background: #b8c4d9; box-shadow: 0 4px 0 #8d9ab2; color: #f4f7fc; cursor: not-allowed;
+}
+@media (max-width: 899px) {
+  body.in-quiz .write-canvas-box { height: 185px; }
+}
 </style>
 </head>
 <body>
@@ -525,6 +561,15 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
         <h2 class="q-prompt" id="qPrompt">문제</h2>
         <div class="q-stage" id="qStage"></div>
         <div class="choices" id="qChoices"></div>
+        <div id="qWriteWrap" class="write-pad-wrap hidden">
+          <div class="write-canvas-box">
+            <canvas id="writeCanvas" class="write-canvas"></canvas>
+          </div>
+          <div class="write-actions">
+            <button class="write-clear-btn" id="writeClearBtn" type="button">지우기</button>
+            <button class="write-done-btn" id="writeDoneBtn" type="button" disabled>다 썼어요!</button>
+          </div>
+        </div>
         <div id="qFeedback" class="feedback ok hidden">
           <div style="min-width:0;">
             <p class="fb-title" id="fbTitle">정답!</p>
@@ -1501,6 +1546,58 @@ function generateHanjaQuestion(lvl) {
   }
 }
 
+const WRITE_POOLS = {
+  hangul: {
+    low: ["나무", "바다", "사과", "포도", "하늘", "구름", "기차", "우유", "별", "나비", "오리", "모자"],
+    high: ["무지개", "호랑이", "코끼리", "자동차", "개구리", "강아지", "고양이", "해바라기", "수박", "딸기", "포켓몬", "공룡"]
+  },
+  math: {
+    low: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "1+2=3", "2+3=5", "4+1=5", "5-2=3"],
+    high: ["12", "15", "20", "24", "35", "50", "4+5=9", "7+3=10", "9-4=5", "2×3=6"]
+  },
+  eng: {
+    low: ["A a", "B b", "C c", "D d", "E e", "F f", "G g", "Cat", "Dog", "Sun", "Red", "One"],
+    high: ["Apple", "Star", "Moon", "Blue", "Book", "Fish", "Milk", "Tree", "Bird", "Love", "Play"]
+  },
+  hanja: {
+    low: [["一","하나 일"],["二","두 이"],["三","석 삼"],["山","뫼 산"],["川","내 천"],["火","불 화"],["水","물 수"],["木","나무 목"],["日","날 일"],["月","달 월"],["大","큰 대"],["小","작을 소"]],
+    high: [["人","사람 인"],["口","입 구"],["心","마음 심"],["王","임금 왕"],["天","하늘 천"],["地","땅 지"],["春","봄 춘"],["夏","여름 하"],["秋","가을 추"],["冬","겨울 동"],["父","아비 부"],["母","어미 모"]]
+  }
+};
+
+function generateWriteQuestion(subj, lvl) {
+  const id = genId(`${subj}_write`, lvl);
+  const tier = lvl <= 2 ? "low" : "high";
+  if (subj === "hanja") {
+    const [ch, reading] = WRITE_POOLS.hanja[tier][randInt(0, WRITE_POOLS.hanja[tier].length - 1)];
+    return {
+      id, subj, lvl, type: "write", hanja: true,
+      guide: ch,
+      prompt: `'${reading}' 한자를 따라 써 보세요!`,
+      big: `${ch}`,
+      hint: `${reading} · 쓰고 '다 썼어요!' 누르면 정답!`,
+      ans: ch,
+      note: `'${reading}'(${ch}) 멋지게 잘 썼어요!`
+    };
+  }
+  const list = WRITE_POOLS[subj][tier];
+  const target = list[randInt(0, list.length - 1)];
+  const promptMap = {
+    hangul: `한글 '${target}'을(를) 따라 써 보세요!`,
+    math: `숫자·식을 따라 써 보세요!`,
+    eng: `영어 '${target}'을(를) 따라 써 보세요!`
+  };
+  return {
+    id, subj, lvl, type: "write",
+    guide: target,
+    prompt: promptMap[subj],
+    big: target,
+    hint: `손가락이나 펜슬로 따라 쓰고 '다 썼어요!' 누르면 정답!`,
+    ans: target,
+    note: `'${target}' 멋지게 잘 썼어요!`
+  };
+}
+
 function pickAdaptiveQuestions(subj, count) {
   const lvl = getLevel(subj);
   const generators = {
@@ -1509,7 +1606,13 @@ function pickAdaptiveQuestions(subj, count) {
     eng: generateEngQuestion,
     hanja: generateHanjaQuestion
   };
-  return Array.from({ length: count }, () => generators[subj](lvl));
+  const arr = Array.from({ length: count }, () => generators[subj](lvl));
+  // Every subject session includes 1 hands-on writing question at a random slot
+  if (count >= 2) {
+    const writeIdx = randInt(0, count - 1);
+    arr[writeIdx] = generateWriteQuestion(subj, lvl);
+  }
+  return arr;
 }
 
 // --- Catch Celebration Animation ---
@@ -1701,26 +1804,147 @@ function renderQuestion() {
   document.getElementById("quizLvlPill").textContent = `Lv.${q.lvl}`;
 
   document.getElementById("qPrompt").textContent = q.prompt;
-  document.getElementById("qStage").innerHTML =
-    `<div class="q-big ${q.hanja ? "hanja-char" : ""}">${q.big}</div>` +
-    (q.hint ? `<div class="q-hint">${q.hint}</div>` : "");
-
+  const stageEl = document.getElementById("qStage");
   const choicesEl = document.getElementById("qChoices");
-  choicesEl.innerHTML = "";
-  shuffle(q.choices).forEach(opt => {
-    const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "choice-btn"; btn.textContent = opt;
-    btn.addEventListener("click", () => handleAnswer(btn, opt, q));
-    choicesEl.appendChild(btn);
-  });
+  const writeWrap = document.getElementById("qWriteWrap");
+
+  if (q.type === "write") {
+    stageEl.innerHTML = q.hint ? `<div class="q-hint" style="margin-top:0;">${q.hint}</div>` : "";
+    choicesEl.innerHTML = "";
+    choicesEl.classList.add("hidden");
+    writeWrap.classList.remove("hidden");
+    setupWriteCanvas(q);
+  } else {
+    writeWrap.classList.add("hidden");
+    choicesEl.classList.remove("hidden");
+    stageEl.innerHTML =
+      `<div class="q-big ${q.hanja ? "hanja-char" : ""}">${q.big}</div>` +
+      (q.hint ? `<div class="q-hint">${q.hint}</div>` : "");
+    choicesEl.innerHTML = "";
+    shuffle(q.choices).forEach(opt => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "choice-btn"; btn.textContent = opt;
+      btn.addEventListener("click", () => handleAnswer(btn, opt, q));
+      choicesEl.appendChild(btn);
+    });
+  }
 
   document.getElementById("qFeedback").classList.add("hidden");
   session.qStartMs = Date.now();
-  if (!q.id.startsWith("math_gen_") && !q.id.startsWith("gen_")) {
+  if (!q.id.startsWith("math_gen_") && !q.id.startsWith("gen_") && q.type !== "write") {
     recentQIds.push(q.id);
     if (recentQIds.length > 40) recentQIds.shift();
   }
 }
+
+let writeStrokeLen = 0;
+let writeDrawing = false;
+let writeLastPt = null;
+let writeCurrentQ = null;
+
+function drawWriteGuide(canvas, q) {
+  const ctx = canvas.getContext("2d");
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = Math.max(1, Math.round(rect.width * dpr));
+  canvas.height = Math.max(1, Math.round(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  // Subtle practice notebook grid
+  ctx.save();
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.12)" : "rgba(24,34,61,0.12)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 10); ctx.lineTo(w / 2, h - 10);
+  ctx.moveTo(10, h / 2); ctx.lineTo(w - 10, h / 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Faint tracing guide text
+  const text = q.guide || "";
+  const baseSize = q.hanja ? Math.min(h * 0.72, 140) : Math.min(h * 0.56, text.length >= 5 ? 64 : text.length >= 3 ? 84 : 112);
+  ctx.save();
+  ctx.font = q.hanja
+    ? `700 ${baseSize}px "Pretendard", sans-serif`
+    : `400 ${baseSize}px "Jua", "Pretendard", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = isDark ? "rgba(255,255,255,0.18)" : "rgba(24,34,61,0.15)";
+  ctx.fillText(text, w / 2, h / 2 + 4, w - 28);
+  ctx.restore();
+}
+
+function setupWriteCanvas(q) {
+  writeCurrentQ = q;
+  writeStrokeLen = 0;
+  writeDrawing = false;
+  writeLastPt = null;
+  const canvas = document.getElementById("writeCanvas");
+  const doneBtn = document.getElementById("writeDoneBtn");
+  const clearBtn = document.getElementById("writeClearBtn");
+  doneBtn.disabled = true;
+  clearBtn.disabled = false;
+  requestAnimationFrame(() => drawWriteGuide(canvas, q));
+}
+
+(function bindWritePad() {
+  const canvas = document.getElementById("writeCanvas");
+  const getPt = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  canvas.addEventListener("pointerdown", (e) => {
+    if (session.locked || !writeCurrentQ) return;
+    canvas.setPointerCapture(e.pointerId);
+    writeDrawing = true;
+    writeLastPt = getPt(e);
+    const ctx = canvas.getContext("2d");
+    const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    ctx.fillStyle = isDark ? "#7cb4ff" : "#1e4fa3";
+    ctx.beginPath();
+    ctx.arc(writeLastPt.x, writeLastPt.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!writeDrawing || session.locked || !writeLastPt) return;
+    const pt = getPt(e);
+    const ctx = canvas.getContext("2d");
+    const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    ctx.strokeStyle = isDark ? "#7cb4ff" : "#1e4fa3";
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(writeLastPt.x, writeLastPt.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+    writeStrokeLen += Math.hypot(pt.x - writeLastPt.x, pt.y - writeLastPt.y);
+    writeLastPt = pt;
+    if (writeStrokeLen >= 35) {
+      document.getElementById("writeDoneBtn").disabled = false;
+    }
+  });
+  const endDraw = () => { writeDrawing = false; writeLastPt = null; };
+  canvas.addEventListener("pointerup", endDraw);
+  canvas.addEventListener("pointercancel", endDraw);
+
+  document.getElementById("writeClearBtn").addEventListener("click", () => {
+    if (session.locked || !writeCurrentQ) return;
+    writeStrokeLen = 0;
+    document.getElementById("writeDoneBtn").disabled = true;
+    drawWriteGuide(canvas, writeCurrentQ);
+  });
+  document.getElementById("writeDoneBtn").addEventListener("click", () => {
+    if (session.locked || !writeCurrentQ || writeStrokeLen < 35) return;
+    document.getElementById("writeDoneBtn").disabled = true;
+    document.getElementById("writeClearBtn").disabled = true;
+    handleAnswer(null, writeCurrentQ.ans, writeCurrentQ);
+  });
+})();
 
 function handleAnswer(btn, chosen, q) {
   if (session.locked) return;
@@ -1885,7 +2109,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopBgm();
   else if (getSoundOn() && isQuizVisible()) startBgm();
 });
-document.getElementById("exportDataBtn").addEventListener("click", async () => {
+document.getElementById("exportDataBtn").addEventListener("click", () => {
   const data = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
@@ -1895,15 +2119,10 @@ document.getElementById("exportDataBtn").addEventListener("click", async () => {
   const box = document.getElementById("transferBox");
   const msg = document.getElementById("transferMsg");
   box.value = code;
+  box.focus();
   box.select();
-  try {
-    await navigator.clipboard.writeText(code);
-    msg.style.color = "var(--ok)";
-    msg.textContent = "복사됐어요! 아이패드 Safari의 [기록] 탭에 붙여넣고 불러오기를 눌러 주세요.";
-  } catch (_) {
-    msg.style.color = "var(--ink-soft)";
-    msg.textContent = "위 칸의 코드를 길게 눌러 전체 복사해 주세요!";
-  }
+  msg.style.color = "var(--ok)";
+  msg.textContent = "코드가 준비됐어요! 위 칸을 길게 눌러 전체 선택 → 복사한 뒤 아이패드에 붙여넣어 주세요.";
 });
 document.getElementById("importDataBtn").addEventListener("click", () => {
   const box = document.getElementById("transferBox");
