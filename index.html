@@ -162,10 +162,14 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
 .daily-desc { font-size: 13.5px; color: rgba(255,255,255,.94); margin-top: 4px; }
 .daily-ball { width: 52px; height: 52px; flex-shrink: 0; }
 
-.subj-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.subj-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: min-content; align-items: start; gap: 10px;
+}
 .subj-card {
-  min-height: 112px; border-radius: 22px; padding: 14px; border: 3px solid transparent;
-  text-align: left; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--btn-shadow);
+  width: 100%; height: auto; min-height: 0; border-radius: 20px; padding: 12px 12px 11px; border: 3px solid transparent;
+  text-align: left; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px;
+  box-shadow: var(--btn-shadow); align-self: start;
 }
 .subj-card:active { transform: translateY(3px); }
 .subj-card.hangul { background: var(--hangul-bg); border-color: var(--hangul); }
@@ -173,17 +177,23 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
 .subj-card.eng { background: var(--eng-bg); border-color: var(--eng); }
 .subj-card.hanja { background: var(--hanja-bg); border-color: var(--hanja); }
 
-.subj-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.subj-name { font-family: "Jua", sans-serif; font-size: 22px; color: var(--ink); }
+.subj-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+.subj-name { font-family: "Jua", sans-serif; font-size: 20px; color: var(--ink); line-height: 1.1; }
 .subj-lvl {
-  font-family: "Jua", sans-serif; font-size: 14px; padding: 4px 10px; border-radius: 999px; color: #fff;
+  font-family: "Jua", sans-serif; font-size: 13px; padding: 3px 9px; border-radius: 999px; color: #fff; flex-shrink: 0;
 }
 .subj-card.hangul .subj-lvl { background: var(--hangul); }
 .subj-card.math .subj-lvl { background: var(--math); }
 .subj-card.eng .subj-lvl { background: var(--eng); }
 .subj-card.hanja .subj-lvl { background: var(--hanja); }
 
-.subj-meta { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-top: 8px; line-height: 1.3; }
+.subj-icon-row {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 48px; margin: 2px 0;
+}
+.subj-icon-row svg { width: 46px; height: 46px; display: block; }
+
+.subj-meta { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); margin-top: 0; line-height: 1.25; }
 
 .retry-btn {
   width: 100%; margin-top: 14px; min-height: 54px; border-radius: 18px;
@@ -509,15 +519,34 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
           <button class="subj-card hangul" data-subj="hangul" type="button">
             <div class="subj-head">
               <span class="subj-name">한글</span>
-              <span class="subj-lvl" id="lvlHangul">Lv.2</span>
+              <span class="subj-lvl" id="lvlHangul">Lv.1</span>
             </div>
-            <div class="subj-meta" id="metaHangul">받침 · 반대말 · 맞춤법 · 독해</div>
+            <div class="subj-icon-row" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <rect x="6" y="8" width="52" height="48" rx="14" fill="#ffebee" stroke="#e53935" stroke-width="4"/>
+                <text x="32" y="41" text-anchor="middle" font-family="Jua, Pretendard, sans-serif" font-size="28" fill="#c62828">가</text>
+                <path d="M46 10l8 8-12 12-8-8z" fill="#ffd54f" stroke="#e53935" stroke-width="2.5" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="subj-meta" id="metaHangul">Lv.1 시작 · 자동 조절</div>
           </button>
 
           <button class="subj-card math" data-subj="math" type="button">
             <div class="subj-head">
               <span class="subj-name">수학</span>
-              <span class="subj-lvl" id="lvlMath">Lv.2</span>
+              <span class="subj-lvl" id="lvlMath">Lv.1</span>
+            </div>
+            <div class="subj-icon-row" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <rect x="6" y="8" width="24" height="22" rx="7" fill="#e3f2fd" stroke="#1e88e5" stroke-width="3.5"/>
+                <text x="18" y="25" text-anchor="middle" font-family="Jua, sans-serif" font-size="18" fill="#1565c0">+</text>
+                <rect x="34" y="8" width="24" height="22" rx="7" fill="#bbdefb" stroke="#1e88e5" stroke-width="3.5"/>
+                <text x="46" y="25" text-anchor="middle" font-family="Jua, sans-serif" font-size="18" fill="#1565c0">−</text>
+                <rect x="6" y="34" width="24" height="22" rx="7" fill="#bbdefb" stroke="#1e88e5" stroke-width="3.5"/>
+                <text x="18" y="51" text-anchor="middle" font-family="Jua, sans-serif" font-size="17" fill="#1565c0">1</text>
+                <rect x="34" y="34" width="24" height="22" rx="7" fill="#e3f2fd" stroke="#1e88e5" stroke-width="3.5"/>
+                <text x="46" y="51" text-anchor="middle" font-family="Jua, sans-serif" font-size="17" fill="#1565c0">2</text>
+              </svg>
             </div>
             <div class="subj-meta" id="metaMath">자동 생성 · 무한 연습</div>
           </button>
@@ -527,13 +556,27 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
               <span class="subj-name">영어</span>
               <span class="subj-lvl" id="lvlEng">Lv.2</span>
             </div>
-            <div class="subj-meta" id="metaEng">스펠링 · 단어 · 생활 표현</div>
+            <div class="subj-icon-row" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <path d="M8 16a10 10 0 0 1 10-10h28a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10H26l-10 10V48a10 10 0 0 1-8-10z" fill="#fff3e0" stroke="#f57c00" stroke-width="4" stroke-linejoin="round"/>
+                <text x="32" y="35" text-anchor="middle" font-family="Jua, Pretendard, sans-serif" font-size="22" fill="#e65100">ABC</text>
+              </svg>
+            </div>
+            <div class="subj-meta" id="metaEng">Lv.2 시작 · 자동 조절</div>
           </button>
 
           <button class="subj-card hanja" data-subj="hanja" type="button">
             <div class="subj-head">
               <span class="subj-name">한자</span>
               <span class="subj-lvl" id="lvlHanja">Lv.1</span>
+            </div>
+            <div class="subj-icon-row" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <rect x="8" y="8" width="48" height="48" rx="14" fill="#e8f5e9" stroke="#2e7d32" stroke-width="4"/>
+                <line x1="32" y1="10" x2="32" y2="54" stroke="#81c784" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <line x1="10" y1="32" x2="54" y2="32" stroke="#81c784" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <text x="32" y="42" text-anchor="middle" font-family="Pretendard, sans-serif" font-weight="800" font-size="28" fill="#1b5e20">漢</text>
+              </svg>
             </div>
             <div class="subj-meta" id="metaHanja">8급 기초 → 7급 어휘</div>
           </button>
