@@ -76,8 +76,8 @@ button { font-family: inherit; color: inherit; border: 0; background: none; curs
 h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight: 400; }
 
 .app {
-  max-width: 1120px; margin: 0 auto;
-  padding: max(12px, env(safe-area-inset-top)) 14px calc(88px + env(safe-area-inset-bottom));
+  max-width: 1120px; width: 100%; margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 }
 
 .dex-top {
@@ -110,14 +110,18 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
 .stat-label { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-top: 3px; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.side-col, .main-col, .panel { min-width: 0; }
 .desktop-nav { display: none; }
 
 @media (min-width: 820px) {
-  .app { padding: 20px 24px 40px; }
-  .layout { grid-template-columns: 350px minmax(0, 1fr); align-items: start; gap: 20px; }
+  .app { padding: 20px max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left)); }
+  .layout { grid-template-columns: 310px minmax(0, 1fr); align-items: start; gap: 18px; }
   .side-col { position: sticky; top: 20px; }
   .bottom-nav { display: none !important; }
   .desktop-nav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+}
+@media (min-width: 1100px) {
+  .layout { grid-template-columns: 340px minmax(0, 1fr); gap: 20px; }
 }
 
 .nav-btn {
@@ -563,6 +567,16 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
         <h2 class="section-title">윤제의 학습 기록</h2>
         <p class="section-desc">초기 난이도는 <strong>한글·수학·한자 Lv.1, 영어 Lv.2</strong>에서 시작해요. 기준 시간(한글·영어·한자 12초, 수학 15초) 이내 3연속 정답이면 자동으로 레벨업해요!</p>
         <div id="parentStats"></div>
+        <div style="margin-top:16px; padding:14px; border-radius:18px; background:var(--screen-soft); border:2px solid var(--line);">
+          <div style="font-weight:800; font-size:15px; margin-bottom:4px;">기록 옮기기 (피클 ↔ 아이패드)</div>
+          <p style="margin:0 0 10px; font-size:13px; color:var(--ink-soft); line-height:1.45;">피클 앱에서 <strong>기록 복사</strong>를 누른 뒤, 아이패드 Safari에 붙여넣고 <strong>기록 불러오기</strong>를 누르면 별·도감·레벨이 그대로 옮겨져요.</p>
+          <textarea id="transferBox" rows="3" placeholder="내보내기 코드가 여기에 생기거나, 옮길 코드를 여기에 붙여넣어 주세요" style="width:100%; border:2px solid var(--line); border-radius:12px; padding:10px; font-family:monospace; font-size:12px; background:var(--screen); color:var(--ink); resize:vertical;"></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <button class="secondary-btn" style="min-height:42px; padding:0 14px; font-size:14px;" id="exportDataBtn" type="button">📤 기록 복사</button>
+            <button class="primary-btn" style="min-height:42px; padding:0 14px; font-size:14px;" id="importDataBtn" type="button">📥 기록 불러오기</button>
+          </div>
+          <div id="transferMsg" style="margin-top:8px; font-size:13px; font-weight:700; color:var(--ok);"></div>
+        </div>
         <div class="reset-area">
           <span style="font-size:14px; font-weight:600; color:var(--ink-soft);">기록 초기화</span>
           <button class="danger-btn" id="askResetBtn" type="button">1번부터 다시 시작</button>
@@ -1578,7 +1592,7 @@ function renderSummary() {
     if (tr > 0) {
       document.getElementById(metaElId).textContent = `정답 ${ok}/${tr} · 빠른연속 ${fstr}/${FAST_STREAK_FOR_UP}`;
     } else {
-      document.getElementById(metaElId).textContent = s === "math" ? "자동 생성 · 무한 연습" : (s === "hanja" ? "8급 기초 → 7급 어휘" : "Lv.2 시작 · 자동 조절");
+      document.getElementById(metaElId).textContent = s === "math" ? "자동 생성 · 무한 연습" : (s === "hanja" ? "8급 기초 → 7급 어휘" : `Lv.${SUBJ_META[s].defaultLvl} 시작 · 자동 조절`);
     }
   });
 
@@ -1870,6 +1884,53 @@ document.getElementById("soundToggle").addEventListener("click", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopBgm();
   else if (getSoundOn() && isQuizVisible()) startBgm();
+});
+document.getElementById("exportDataBtn").addEventListener("click", async () => {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k) data[k] = localStorage.getItem(k);
+  }
+  const code = JSON.stringify(data);
+  const box = document.getElementById("transferBox");
+  const msg = document.getElementById("transferMsg");
+  box.value = code;
+  box.select();
+  try {
+    await navigator.clipboard.writeText(code);
+    msg.style.color = "var(--ok)";
+    msg.textContent = "복사됐어요! 아이패드 Safari의 [기록] 탭에 붙여넣고 불러오기를 눌러 주세요.";
+  } catch (_) {
+    msg.style.color = "var(--ink-soft)";
+    msg.textContent = "위 칸의 코드를 길게 눌러 전체 복사해 주세요!";
+  }
+});
+document.getElementById("importDataBtn").addEventListener("click", () => {
+  const box = document.getElementById("transferBox");
+  const msg = document.getElementById("transferMsg");
+  const raw = (box.value || "").trim();
+  if (!raw) {
+    msg.style.color = "var(--no)";
+    msg.textContent = "먼저 옮길 코드를 붙여넣어 주세요.";
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
+    let count = 0;
+    Object.keys(parsed).forEach(k => {
+      if (typeof k === "string" && parsed[k] !== null && parsed[k] !== undefined) {
+        localStorage.setItem(k, String(parsed[k]));
+        count += 1;
+      }
+    });
+    renderSummary(); renderParent(); renderDex();
+    msg.style.color = "var(--ok)";
+    msg.textContent = `기록 ${count}개를 그대로 불러왔어요!`;
+  } catch (_) {
+    msg.style.color = "var(--no)";
+    msg.textContent = "코드 형식이 맞지 않아요. 처음부터 끝까지 다시 복사해서 붙여넣어 주세요.";
+  }
 });
 document.getElementById("askResetBtn").addEventListener("click", () => document.getElementById("resetConfirm").classList.remove("hidden"));
 document.getElementById("cancelResetBtn").addEventListener("click", () => document.getElementById("resetConfirm").classList.add("hidden"));
