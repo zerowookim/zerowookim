@@ -1153,50 +1153,46 @@ function makeMathChoices(ans, spread = 3, minVal = 0) {
 function generateMathQuestion(lvl) {
   const id = `math_gen_${lvl}_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;
   if (lvl === 1) {
-    if (Math.random() < 0.5) {
-      const a = randInt(1, 6), b = randInt(1, 10 - a), ans = a + b;
+    if (Math.random() < 0.55) {
+      const a = randInt(1, 4), b = randInt(1, Math.min(3, 7 - a)), ans = a + b;
+      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면 얼마일까요?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,2,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
+    } else {
+      const a = randInt(2, 6), b = randInt(1, a - 1), ans = a - b;
+      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면 얼마일까요?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,2,0), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
+    }
+  } else if (lvl === 2) {
+    if (Math.random() < 0.55) {
+      const a = randInt(2, 6), b = randInt(1, 10 - a), ans = a + b;
       return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면 얼마일까요?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
     } else {
       const a = randInt(4, 10), b = randInt(1, a - 1), ans = a - b;
       return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면 얼마일까요?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,3,0), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
     }
-  } else if (lvl === 2) {
-    const r = Math.random();
-    if (r < 0.4) {
-      const a = randInt(5, 11), b = randInt(4, 9), ans = a + b;
-      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`10을 먼저 만들어 세면 ${ans}!` };
-    } else if (r < 0.8) {
-      const a = randInt(11, 20), b = randInt(3, 9), ans = a - b;
-      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
-    } else {
-      const step = Math.random() < 0.5 ? 2 : 5;
-      const start = randInt(1, 4) * step;
-      const ans = start + step * 3;
-      return { id, subj:"math", lvl, prompt:`${step}씩 뛰어 세기! 빈칸은?`, big:`${start} · ${start+step} · ${start+step*2} · ?`, choices:makeMathChoices(ans,step,1), ans:String(ans), note:`${step}씩 커지면 ${ans}이에요!` };
-    }
   } else if (lvl === 3) {
     const r = Math.random();
-    if (r < 0.4) {
-      const a = randInt(12, 35), b = randInt(5, 14), ans = a + b;
-      return { id, subj:"math", lvl, prompt:`조금 더 큰 덧셈! 얼마일까요?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,4,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
-    } else if (r < 0.75) {
-      const a = randInt(2, 9), b = randInt(2, 8), c = randInt(2, 7), ans = a + b + c;
-      return { id, subj:"math", lvl, prompt:`세 숫자를 차례대로 더하면?`, big:`${a} + ${b} + ${c} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`앞에서부터 더하면 ${ans}!` };
+    if (r < 0.45) {
+      const a = randInt(3, 9), b = randInt(2, Math.min(6, 15 - a)), ans = a + b;
+      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
+    } else if (r < 0.85) {
+      const a = randInt(7, 15), b = randInt(2, Math.min(6, a - 1)), ans = a - b;
+      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
     } else {
-      const a = randInt(3, 9), ans = randInt(4, 9), sum = a + ans;
-      return { id, subj:"math", lvl, prompt:`□ 안에 들어갈 알맞은 숫자는?`, big:`${a} + □ = ${sum}`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${sum}에서 ${a}를 빼면 ${ans}!` };
+      const step = Math.random() < 0.5 ? 1 : 2;
+      const start = randInt(1, 5) * step;
+      const ans = start + step * 3;
+      return { id, subj:"math", lvl, prompt:`${step}씩 뛰어 세기! 빈칸은?`, big:`${start} · ${start+step} · ${start+step*2} · ?`, choices:makeMathChoices(ans,Math.max(step,2),1), ans:String(ans), note:`${step}씩 커지면 ${ans}이에요!` };
     }
   } else {
     const r = Math.random();
-    if (r < 0.45) {
-      const dan = [2, 3, 5][randInt(0, 2)], m = randInt(2, 9), ans = dan * m;
-      return { id, subj:"math", lvl, prompt:`${dan}씩 ${m}묶음은 모두 얼마?`, big:`${dan} × ${m} = ?`, choices:makeMathChoices(ans,dan,2), ans:String(ans), note:`${dan}단! ${dan} × ${m} = ${ans}!` };
+    if (r < 0.4) {
+      const a = randInt(6, 12), b = randInt(3, 8), ans = a + b;
+      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
     } else if (r < 0.75) {
-      const a = randInt(20, 55), b = randInt(11, 29), ans = a + b;
-      return { id, subj:"math", lvl, prompt:`두 자리 덧셈! 얼마일까요?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,5,10), ans:String(ans), note:`${a} + ${b} = ${ans}!` };
+      const a = randInt(11, 20), b = randInt(3, 9), ans = a - b;
+      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
     } else {
-      const a = randInt(30, 70), b = randInt(11, 28), ans = a - b;
-      return { id, subj:"math", lvl, prompt:`두 자리 뺄셈! 얼마일까요?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,5,1), ans:String(ans), note:`${a} - ${b} = ${ans}!` };
+      const a = randInt(1, 5), ans = randInt(1, 5), sum = a + ans;
+      return { id, subj:"math", lvl, prompt:`□ 안에 들어갈 알맞은 숫자는?`, big:`${a} + □ = ${sum}`, choices:makeMathChoices(ans,2,1), ans:String(ans), note:`${sum}에서 ${a}를 빼면 ${ans}!` };
     }
   }
 }
