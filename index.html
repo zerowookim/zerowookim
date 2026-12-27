@@ -451,6 +451,22 @@ h1, h2, h3, .display { font-family: "Jua", "Pretendard", sans-serif; font-weight
 @media (max-width: 899px) {
   body.in-quiz .write-canvas-box { height: 185px; }
 }
+
+.math-vis {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 6px; margin-top: 8px; padding: 7px 10px;
+  border-radius: 12px; background: rgba(255,255,255,0.72);
+  border: 1.5px solid #dbeafe; font-size: 20px; line-height: 1.35;
+}
+.math-vis-grp { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 140px; }
+.math-vis-op { font-size: 20px; font-weight: 900; color: #2563eb; margin: 0 3px; }
+.math-vis-off { opacity: 0.3; filter: grayscale(1); text-decoration: line-through; text-decoration-color: #ef4444; text-decoration-thickness: 2.5px; }
+.q-story {
+  font-size: 17px !important; line-height: 1.5 !important; font-weight: 700 !important;
+  padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,0.78);
+  border: 1.5px solid #e2e8f0; max-width: 100%; word-break: keep-all; text-align: center;
+}
+
 </style>
 </head>
 <body>
@@ -1150,23 +1166,36 @@ function makeMathChoices(ans, spread = 3, minVal = 0) {
   }
   return shuffle([...s].map(String));
 }
+function makeMathVisual(op, a, b) {
+  const icons = ["🍎", "🍓", "🟠", "⭐", "🔵"];
+  const ic = icons[randInt(0, icons.length - 1)];
+  if (op === "+") {
+    const left = Array.from({length:a}, () => `<span>${ic}</span>`).join("");
+    const right = Array.from({length:b}, () => `<span>${ic}</span>`).join("");
+    return `<div class="math-vis" aria-label="${a} 더하기 ${b} 그림 힌트"><span class="math-vis-grp">${left}</span><span class="math-vis-op">+</span><span class="math-vis-grp">${right}</span></div>`;
+  } else {
+    const items = Array.from({length:a}, (_, i) => i >= a - b ? `<span class="math-vis-off">${ic}</span>` : `<span>${ic}</span>`).join("");
+    return `<div class="math-vis" aria-label="${a} 빼기 ${b} 그림 힌트"><span class="math-vis-grp" style="max-width:290px;">${items}</span></div>`;
+  }
+}
+
 function generateMathQuestion(lvl) {
   const id = `math_gen_${lvl}_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;
   if (lvl === 1) {
     if (Math.random() < 0.55) {
       const a = randInt(1, 4), b = randInt(1, Math.min(3, 7 - a)), ans = a + b;
-      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면 얼마일까요?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,2,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
+      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면 얼마일까요?`, big:`${a} + ${b} = ?`, visual:makeMathVisual("+", a, b), choices:makeMathChoices(ans,2,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
     } else {
       const a = randInt(2, 6), b = randInt(1, a - 1), ans = a - b;
-      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면 얼마일까요?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,2,0), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
+      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면 얼마일까요?`, big:`${a} - ${b} = ?`, visual:makeMathVisual("-", a, b), choices:makeMathChoices(ans,2,0), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
     }
   } else if (lvl === 2) {
     if (Math.random() < 0.55) {
       const a = randInt(2, 6), b = randInt(1, 10 - a), ans = a + b;
-      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면 얼마일까요?`, big:`${a} + ${b} = ?`, choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
+      return { id, subj:"math", lvl, prompt:`${a}과 ${b}을(를) 더하면 얼마일까요?`, big:`${a} + ${b} = ?`, visual:makeMathVisual("+", a, b), choices:makeMathChoices(ans,3,1), ans:String(ans), note:`${a} + ${b} = ${ans}이에요!` };
     } else {
       const a = randInt(4, 10), b = randInt(1, a - 1), ans = a - b;
-      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면 얼마일까요?`, big:`${a} - ${b} = ?`, choices:makeMathChoices(ans,3,0), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
+      return { id, subj:"math", lvl, prompt:`${a}에서 ${b}을(를) 빼면 얼마일까요?`, big:`${a} - ${b} = ?`, visual:makeMathVisual("-", a, b), choices:makeMathChoices(ans,3,0), ans:String(ans), note:`${a} - ${b} = ${ans}이에요!` };
     }
   } else if (lvl === 3) {
     const r = Math.random();
@@ -1412,9 +1441,30 @@ const HG_SPELLING = [
   ["부딪히다","부딛히다","부딪치다"],["며칠","몇일","며칠이"],["어떻게","어떡해","어떻개"],["웬일","왠일","웬닐"]
 ];
 
+const HG_SHORT_STORIES = [
+  { text:"하얀 눈이 펑펑 내려요.\n윤제가 눈사람을 만들어요.", q:"윤제가 만든 것은?", ans:"눈사람", pool:["눈사람","모래성","종이배","김밥"] },
+  { text:"겨울방학에 도서관에 갔어요.\n재미있는 공룡 책을 골랐어요.", q:"윤제가 고른 책은?", ans:"공룡 책", pool:["공룡 책","우주 책","요리 책","축구 책"] },
+  { text:"눈썰매를 타고 씽씽 내려왔어요.\n볼이 빨갛게 되었지만 신나요!", q:"무엇을 탔을까요?", ans:"눈썰매", pool:["눈썰매","자전거","비행기","기차"] },
+  { text:"장갑을 끼고 눈을 굴렸어요.\n당근으로 코를 붙여 주었어요.", q:"코로 붙인 것은?", ans:"당근", pool:["당근","사과","오이","바나나"] },
+  { text:"따뜻한 붕어빵을 두 개 샀어요.\n동생이랑 하나씩 나누어 먹었어요.", q:"무엇을 나누어 먹었나요?", ans:"붕어빵", pool:["붕어빵","아이스크림","수박","떡볶이"] },
+  { text:"밖에 바람이 차가워요.\n모자와 목도리를 챙겨 입었어요.", q:"왜 목도리를 했을까요?", ans:"바람이 차가워서", pool:["바람이 차가워서","비가 와서","더워서","밤이라서"] },
+  { text:"거실에서 블록으로 성을 쌓았어요.\n빨간 블록을 맨 위에 올렸어요.", q:"맨 위에 올린 색은?", ans:"빨간색", pool:["빨간색","파란색","노란색","초록색"] },
+  { text:"저녁에 아빠와 그림책을 읽었어요.\n포켓몬 이야기가 나왔어요.", q:"누구와 그림책을 읽었나요?", ans:"아빠", pool:["아빠","고양이","사자","산타"] },
+  { text:"겨울에 귤을 까서 먹었어요.\n달콤하고 시큼해서 맛있었어요!", q:"어떤 과일을 먹었나요?", ans:"귤", pool:["귤","수박","포도","체리"] },
+  { text:"아침에 양치를 깨끗이 했어요.\n반짝반짝 하얀 이가 되었어요.", q:"아침에 한 일은?", ans:"양치", pool:["양치","수영","낮잠","청소"] }
+];
+
+function makeHangulStoryQ(id, lvl) {
+  const st = HG_SHORT_STORIES[randInt(0, HG_SHORT_STORIES.length - 1)];
+  return { id, subj:"hangul", lvl, story:true, prompt:`짧은 글을 읽고 맞혀 보세요!`, big:st.text.replace(/\n/g, "<br>"), hint:st.q, choices:shuffle(st.pool.slice()), ans:st.ans, note:`정답은 '${st.ans}'이에요!` };
+}
+
 function generateHangulQuestion(lvl) {
   const id = genId("hangul", lvl);
   const r = Math.random();
+  if (r < (lvl >= 3 ? 0.35 : 0.28)) {
+    return makeHangulStoryQ(id, lvl);
+  }
   if (lvl === 1) {
     if (r < 0.5) {
       const [em, ans] = HG_EMOJI_WORDS[randInt(0, HG_EMOJI_WORDS.length - 1)];
@@ -1518,7 +1568,21 @@ function generateEngQuestion(lvl) {
       return { id, subj:"eng", lvl, prompt: flip ? `'${en}'은(는) 무슨 뜻?` : `'${ko}'은(는) 영어로?`, big: flip ? en : ko, choices:pickDistractors(pool, ans), ans, note:`${en} = ${ko}!` };
     }
   } else {
-    if (r < 0.5) {
+    const EN_PHRASES = [
+      ["🍎","Red apple","빨간 사과"],["🚗","Blue car","파란 자동차"],["🐻","Big bear","큰 곰"],
+      ["⛄","White snow","하얀 눈"],["❄️","Cold winter","추운 겨울"],["☀️","Hot summer","더운 여름"],
+      ["🐱","Small cat","작은 고양이"],["🚌","Fast bus","빠른 버스"],["🌳","Green tree","초록 나무"],
+      ["⭐","Yellow star","노란 별"],["🥛","Sweet milk","달콤한 우유"],["👏","Good job","잘했어"],
+      ["🧼","Wash hands","손 씻어"],["🏠","Go home","집에 가자"],["😊","Happy day","행복한 날"],
+      ["⏰","Wake up","일어나"]
+    ];
+    if (r < 0.45) {
+      const [em, en, ko] = EN_PHRASES[randInt(0, EN_PHRASES.length - 1)];
+      const flip = Math.random() < 0.5;
+      const ans = flip ? ko : en;
+      const pool = EN_PHRASES.map(x => flip ? x[2] : x[1]);
+      return { id, subj:"eng", lvl, prompt: flip ? `이 영어 표현의 뜻은?` : `'${ko}'은(는) 영어로?`, big: flip ? `${em} ${en}` : `${em} ${ko}`, choices:pickDistractors(pool, ans), ans, note:`${en} = ${ko}!` };
+    } else if (r < 0.75) {
       const [en, ko] = EN_DAYS[randInt(0, EN_DAYS.length - 1)];
       const flip = Math.random() < 0.5;
       const ans = flip ? ko : en;
@@ -1856,8 +1920,12 @@ function renderQuestion() {
   } else {
     writeWrap.classList.add("hidden");
     choicesEl.classList.remove("hidden");
+    const bigCls = ["q-big"];
+    if (q.hanja) bigCls.push("hanja-char");
+    if (q.story) bigCls.push("q-story");
     stageEl.innerHTML =
-      `<div class="q-big ${q.hanja ? "hanja-char" : ""}">${q.big}</div>` +
+      `<div class="${bigCls.join(" ")}">${q.big}</div>` +
+      (q.visual || "") +
       (q.hint ? `<div class="q-hint">${q.hint}</div>` : "");
     choicesEl.innerHTML = "";
     shuffle(q.choices).forEach(opt => {
